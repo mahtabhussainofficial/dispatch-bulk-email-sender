@@ -1,6 +1,7 @@
 import logging
 import os
 import smtplib
+import tempfile
 from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
@@ -12,13 +13,23 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-LOG_FILE = Path(__file__).resolve().parent / "email_delivery.log"
+LOG_FILE = (
+    Path(tempfile.gettempdir()) / "email_delivery.log"
+    if os.getenv("VERCEL")
+    else Path(__file__).resolve().parent / "email_delivery.log"
+)
+
+_handlers: list[logging.Handler] = [logging.StreamHandler()]
+try:
+    _handlers.append(logging.FileHandler(str(LOG_FILE)))
+except OSError:
+    pass
 
 logging.basicConfig(
-    filename=str(LOG_FILE),
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
+    handlers=_handlers,
 )
 
 DEFAULT_SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
